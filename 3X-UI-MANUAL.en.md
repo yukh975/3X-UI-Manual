@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇷🇺 [Русский](3X-UI-MANUAL.ru.md)
 
-**3X-UI version: 3.11.0.** This manual is based on and current for this version. A summary of changes in 3.11.0 relative to 3.10.2 is in the [What's new in 3.11.0](#whats-new-in-3110) section.
+**3X-UI version: 3.12.0.** This manual is based on and current for this version. A summary of changes in 3.12.0 relative to 3.11.0 is in the [What's new in 3.12.0](#whats-new-in-3120) section.
 
 > A detailed English-language manual for the **3X-UI** web panel (Xray-core
 > management): features, configuration and operation, with an explanation of
@@ -13,7 +13,7 @@
 
 ## Table of Contents
 
-- [What's new in 3.11.0](#whats-new-in-3110)
+- [What's new in 3.12.0](#whats-new-in-3120)
 - [1. Introduction, Requirements, and Installation](#1-introduction-requirements-and-installation)
   - [1.1. What Is 3X-UI](#11-what-is-3x-ui)
   - [1.2. Supported Operating Systems and Architectures](#12-supported-operating-systems-and-architectures)
@@ -190,121 +190,82 @@
   - [16.9. Uninstalling the panel](#169-uninstalling-the-panel)
   - [16.10. The `x-ui migrateDB` command](#1610-the-x-ui-migratedb-command)
 
-## What's new in 3.11.0
+## What's new in 3.12.0
 
-Version 3.11.0 is a major release after 3.10.2. Highlights: the **Telegram bot has been rewritten** — one "live" screen instead of a stream of messages, a four-section menu, lists opened through inline search, notification cards, forum topics ([section 14](#14-telegram-bot)); **AmneziaWG** gained a kernel mode and a keepalive range; **subscription hosts** gained an SNI pool, random IPs from a CIDR, manual ordering and binding a client to its own hosts; **FinalMask** gained the Filter mask, a Lua script for Noise, DoH for xDNS and tlshello fragmentation presets; **TLS** gained cipher suite presets and a dynamic ECH helper; **XDRIVE** is now VLESS with encryption only; there is a new API token scope, **`node-admin`**, and a threshold for node-down notifications. The Xray core is **26.10.21**, and the interface is in 14 languages (Slovak added). Below are the changes relative to 3.10.2, by manual section.
+3.12.0 updates Xray-core, adds multiple WireGuard devices per client, shows client usage and change history, and supports remote node restarts. Check the Xray template and geodata schedule before upgrading. The changes below are relative to 3.11.0.
 
 ### Changes in section 1 — Introduction, Requirements, and Installation
 
-- **First user with random credentials** ([1.4](#14-first-launch-and-default-credentials)): on a new database (Docker, manual start) the login and password are created at server start and printed once to the log; the fixed `admin`/`admin` is gone. `x-ui setting -show` shows `hasDefaultCredential: true` while there is no user.
-- **Docker images for ARM and 386** ([1.3](#13-installation-methods)): the image gets the correct Xray and `mtg` binaries — ARMv6 gets the ARMv6 build, 386 gets the 32-bit one; an unknown architecture stops the build.
-- **Xray core 26.10.21** ([1.3](#13-installation-methods)): 26.10.10 was withdrawn upstream.
-- **Slovak interface** ([1.1](#11-what-is-3x-ui)): the panel is available in 14 languages, with `sk-SK` added.
+- **§ 1.3.** Upgrade checks and migrations.
 
 ### Changes in section 2 — Panel login and access security
 
-- **Client address behind a proxy** ([2.3](#23-login-attempt-limiting-login-limiter--brute-force-protection)): `X-Forwarded-For` is read right to left, skipping trusted proxies, and `X-Real-IP` is accepted only when it matches; the proxy must overwrite `X-Real-IP` (for Caddy — `header_up X-Real-IP {remote_host}`). Otherwise, on a mismatch, the proxy's address becomes the login block key.
-- **CSRF rejection is visible in the log** ([2.1](#21-login-form)): a request with a wrong token gets 403 and leaves a warning with the method, path and client address (#6692).
+- **§ 2.1.** Web sessions and login rate limiting.
 
 ### Changes in section 3 — Overview / Dashboard
 
-- **LXC container metrics** ([3.1](#31-general-data-collection-principles)): in LXC with LXCFS, CPU, swap and uptime are taken from the container rather than the host; unmeasurable values are shown as a dash instead of zero (#6920).
-- **Public IPs are refreshed** ([3.9](#39-server-ip-addresses)): addresses are rechecked every 5 minutes, failed requests are retried with a growing delay, and a temporary failure does not erase the last known address (#6933).
-- **Panel update via the API** ([3.12](#312-panel-update-3x-ui)): `POST /panel/api/server/updatePanel` is available to `admin` tokens and the new `node-admin` scope.
-- **Accessibility** ([3.15](#315-additional-interface-elements)): the panel was checked for screen reader support (#6907).
+- **§ 3.8.** Network interface and chart time range.
+- **§ 3.9.** Public address detection.
 
 ### Changes in section 4 — Inbounds: creation and common parameters
 
-- **Fallback: the PROXY protocol header is taken from the child inbound** (#6835, #6880; [4.5](#45-fallbacks)): if a fallback row has a child inbound selected, an empty **Dest** and no **Xver**, and the child inbound accepts PROXY protocol (`sockopt` or a RAW/WebSocket/HTTPUpgrade transport), `xver` `1` is written to the config. Previously, enabling Proxy Protocol on the child inbound broke the fallback: the master did not send the header and the child rejected every connection. Editing the child inbound's address, port or PROXY flag rebuilds the masters that depend on it.
-- **Periodic reset re-enables clients disabled by quota** (#6833, #6834; [4.6](#46-periodic-traffic-reset)): after a reset, the inbound's clients that were disabled by an exhausted quota, and the inbound itself if it was turned off by its own traffic limit, are brought back into service. Previously the client showed zero usage but stayed out of the running core, and the inbound stayed disabled forever. An inbound disabled manually or by expiry stays disabled; an inbound on a node is not re-enabled automatically.
-- **The advanced JSON editor preserves formatting** (#6857; [4.7](#47-inbound-json-advanced)): a line break or spaces in the **All** editor are no longer replaced with the panel's own formatting and no longer shift the cursor.
-- **Deleting an inbound and clearing depleted clients go through the shared traffic-write queue** (#6912; [4.8](#48-inbound-actions-qr--edit--reset--delete-and-statistics)): on PostgreSQL the deadlock with the traffic poll is gone, and an inbound deleted while being edited no longer "resurrects".
+- **§ 4.6.** Keep client usage during scheduled inbound resets.
 
 ### Changes in section 5 — Protocols
 
-- **AmneziaWG: optional kernel mode** (#6877; [5.10](#kernel-mode)): the **Kernel mode** switch moves an individual inbound from the built-in engine to the Linux kernel module (`xui-awg<id>`, NAT in nftables, traffic bypasses Xray). Requires root, the `amneziawg` module, `awg`, `ip`, `nft`; the panel shows the reasons a host is not ready and the install command `x-ui install-awg-kernel`. Not supported: Xray routing and sniffing, peer IPv6, port forwarding and a pinned listen IP; the mode is unavailable in Docker. Traffic and quotas are accounted for as for other protocols; on a clean panel stop the interfaces are removed, after a crash they are picked up.
-- **AmneziaWG: persistent keepalive range** (#6881; [5.10](#510-amneziawg)): in a client's **Keepalive (seconds)** you can enter a range such as `15-25` (0–65535). `.conf` and `vpn://` carry the range, Clash/Mihomo gets the lower bound, and plain WireGuard stays on a single number. Do not send ranges to older nodes.
-- **AmneziaWG: faster client download through the built-in engine and a safe fallback bridge port** ([5.10](#510-amneziawg)): the receive TCP buffer scales up to 8 MB (at 50 ms RTT a single stream rose from about 310 to 500 Mbit/s), and if port `64900` of the local SOCKS5 bridge is taken, the fallback port is chosen below 62789 and does not take the panel's own ports.
-- **WireGuard/AmneziaWG configs are validated line by line** ([5.9](#59-wireguard-inbound)): a value with a control character makes the `.conf` empty, a `vpn://` profile with wg-quick hooks is rejected, and the inbound form validates clients' **Allowed IPs** on create and edit.
-- **TUIC: Xray routing by user** (#6875; [5.13](#513-tuic-v5)): the SOCKS5 bridge tells clients apart by email, so `user` rules work for TCP and UDP. Adding, deleting and renaming a client replaces only that inbound's bridge, without restarting Xray.
+- **§ 5.9.** Multiple WireGuard devices per client.
+- **§ 5.12.** MTProto IP tracking and enforcement.
 
 ### Changes in section 6 — Transport (Stream Settings)
 
-- **XDRIVE: VLESS with encryption only, service name `google-drive`** (Xray-core#7182; [6.10](#610-xdrive-xdrivesettings)): to meet xray-core 26.10.17's requirements, XDRIVE is offered only for VLESS, saving without **Decryption** is rejected, a client flow is not issued on XDRIVE (and is unavailable in the form, [5.3](#53-vless)), and selecting XDRIVE in an outbound turns on **Mux**. Previously saved inbounds and outbounds that the core now rejects are left out of the config (with a warning in the log) and do not stop the rest. The `Google Drive` service is now called `google-drive` (the old name is read as an alias).
-- **Client XMUX for XDRIVE and MASQUE** ([6.10](#610-xdrive-xdrivesettings), [6.11](#611-masque-transport-masquesettings)): the panel no longer drops the optional `xmux` object when saving an inbound, and the JSON subscription passes it to clients; the form has no field for it — set it in the advanced JSON.
-- **FinalMask: Filter mask (source IPs)** (Xray-core#7206; [6.12](#612-finalmask-transport-level-obfuscation)): in the inbound editor (TCP and UDP), the **Allowed Source IPs** and **Blocked Source IPs** lists cut off connections by source IP; links and the JSON subscription do not carry this mask.
-- **FinalMask: tlshello fragmentation presets** ([6.12](#612-finalmask-transport-level-obfuscation)): in the client editors (outbound, hosts, the subscription's Final Mask JSON) the **Presets** list replaces the TCP masks with the ready-made `tlshello-0-len` or `tlshello-6-98`; the Fragment length check allows zero in `lengths` elements except the last.
-- **FinalMask: Lua script for Noise and DoH for xDNS** (Xray-core#7124, Xray-core#7140; [6.12](#612-finalmask-transport-level-obfuscation)): the **Script** field replaces the noise list, and the xDNS resolver accepts `https://` addresses with the **Workers**, **DoH TLS** and **DoH QUIC** fields — previously saving lost everything except `addrs`.
+- **§ 6.7.** Separate XHTTP download endpoint.
+- **§ 6.10.** S3-compatible XDRIVE storage.
 
 ### Changes in section 7 — Connection Security: TLS, XTLS, and REALITY
 
-- **Cipher suites: presets and a fingerprint warning** ([7.3](#73-tls-mode)): the Cipher Suites field gained a Presets group (`semi-python`, `real-firefox`) — ready-made ordered lists of client suites; a preset replaces the list entirely. If suites are set with a uTLS fingerprint other than `unsafe`, the form warns that clients apply the suites only with `unsafe` and ignore them under any other fingerprint.
-- **Dynamic ECH helper** (#6869, [7.3](#dynamic-ech-behind-cdn)): under the ECH config list field (formerly "ECH config") it builds a `domain+DoH URL` value from ready-made combinations or from your own domain and resolver, accepts only the `https`, `h2c` and `udp` schemes, and asks for confirmation before replacing a locally generated ECH key. The form also explains that local ECH keys do not work behind a CDN (Cloudflare behind the orange cloud) — the dynamic form is needed there. The same helper exists in hosts ([10.4](#104-output-formats)).
-- **Fixed the description of the ML-KEM hint in REALITY links** ([7.4](#74-reality-mode)): a `vless://` link carries `support-x25519mlkem768=true` (the section previously claimed the parameter is absent from the link); for a host with the "Mihomo X25519" switch the hint is removed.
+- **§ 7.4.** Automatic REALITY target replacement.
 
 ### Changes in section 8 — Clients
 
-- **A client is bound to its own hosts** ([8.1](#host-rule-override)): the **Host Rule Override** field on the **Basic** tab restricts the client's subscriptions to the selected managed hosts. If no bound hosts remain, the client gets no links in that format but stays in traffic accounting (#6620).
-- **AmneziaWG: keepalive range** ([8.1](#81-client-fields)): **Keepalive (seconds)** accepts `15-25`; `.conf` and `vpn://` carry the range, Clash/Mihomo gets the lower bound (#6881).
-- **Client IPs are recorded even without Fail2ban** ([8.1](#81-client-fields)): with `XUI_ENABLE_FAIL2BAN=false` only the limit-based blocking is turned off, and the **IP Log** stays current (#6830).
-- **Looking up a client by subscription ID via the API** ([8.3](#83-per-client-operations)): `GET /panel/api/clients/get/subId/:subId` (#6908).
-- **Traffic reset returns clients to service** ([8.3](#83-per-client-operations)): an inbound's periodic reset and **Reset all client traffic** re-enable clients disabled by quota; an inbound turned off by its own limit is re-enabled by the periodic reset (#6833, #6834).
+- **§ 8.1.** Client usage and change history.
+- **§ 8.4.** Append external links in bulk.
+- **§ 8.5.** Columns, status colors and node client speed.
+
+### Changes in section 9 — Client groups
+
+- **§ 9.4.** Host rules for client groups.
 
 ### Changes in section 10 — Subscriptions (Subscription)
 
-- **Host: SNI pool** (#6923, [10.4](#104-output-formats)): a host's SNI field can hold several values — each config gets a random SNI from the pool, and the "Same random SNI for all configs" switch picks one SNI for the whole host in each subscription request. No separate host per domain is needed; a host with a single SNI is served as before.
-- **Host: random IPs from a CIDR range** (#6784, [10.4](#104-output-formats)): a host's address can be a CIDR (IPv4 or IPv6), and the "Random IP count" field (1–100, default 1) sets how many unique addresses from the range each subscription request gets. The range is expanded in all formats, in both subscription orders, in QR codes and in tunnel config exports.
-- **Host order in the subscription and drag-and-drop** (#6894, #6895, [10.2](#102-subscription-server-settings)): the new "Subscription Node Ordering" setting (`subHostSortMode`) with the "Hosts order" mode lines up raw, JSON and Clash subscriptions in the order of the Hosts page across all inbounds (by default the order is as before — within each inbound). Rows of the hosts table can be dragged, not just moved with the Up/Down buttons.
-- **Binding a client to hosts** (#6620, [10.4](#104-output-formats)): a client gets in subscriptions only the hosts bound to it (the "Host Rule Override" field in the client form, API: `clientHostRuleIds`). The binding fails closed — a client with no matching hosts gets no links but stays in traffic accounting. Deleting a host closes the binding only on its inbound, not on all of the client's inbounds.
-- **An inbound's external proxy carries over to imported hosts** (#6831, [10.4](#104-output-formats)): an `externalProxy` edit made while updating an inbound now reaches the subscription — previously the update returned 200 but subscriptions kept serving the old address, port and security. Hosts that the administrator changed, disabled, deleted or made shared are not affected.
-- **Cipher suites in links: `cs` and `fp=unsafe`** (#6825, [10.4](#104-output-formats)): share links of a host or TLS inbound carry the `cs` parameter, and with an empty fingerprint `fp=unsafe` is added — otherwise the suites do not take effect in v2rayN and other Xray-based clients. Previously the cipher suites reached only the JSON and Clash subscriptions.
-- **The host's "Mihomo X25519" switch removes ML-KEM** (#6803, [10.4](#104-output-formats)): for a REALITY host, the Clash proxy gets `support-x25519mlkem768: false` and the `vless://` link is without the hint. Previously the switch was saved but had no effect, and all REALITY proxies carried `true`; the stored values were reset once on update so that subscriptions do not change silently. A REALITY host's fingerprint now reaches Clash and JSON, and an empty SNI, fingerprint, Host and path of one host are not inherited from another.
-- **Shadowsocks with a TCP HTTP header in Clash/Mihomo** (#6838, [10.4](#104-output-formats)): such a node is emitted with `plugin: obfs` (`mode: http` and the Host header) if the header accepts the path `/`; previously it was skipped.
-- **XMUX numbers in Clash** (#6843, [10.4](#104-output-formats)): an inbound's numeric XMUX parameters, for example `maxConnections` (default `3` in the panel), now reach `reuse-settings` — previously only string values were passed.
-- **DNS from remote Clash rules** (#6868, [10.4](#104-output-formats)): the new "Use DNS from remote rules" switch (`subClashRemoteDNS`, off by default) carries the `dns` and `sniffer` sections of the template that the global rules link points to into the profile; enable it only for a template you trust.
-- **No caching on all subscription routes** (#6862, [10.4](#104-output-formats)): raw, JSON, Clash, `/mihomo/` and `/clash-legacy/` responses are served with `Cache-Control: no-cache, no-store, must-revalidate`, so a CDN or proxy in front of the subscription server does not serve stale traffic, expiry and rules. In addition, inbound settings without the client list are cached for 10 s, and on installations with 100 thousand clients a subscription request reads them dozens of times faster (#6758).
+- **§ 10.2.** Subscription rate limits and HWID bans.
+- **§ 10.3.** Subscription balancer diagnostics.
+- **§ 10.5.** QR code format selection.
 
 ### Changes in section 11 — Xray: routing, outbounds, DNS, and extensions
 
-- **Lua scripts: what the panel saves** ([11.14](#1114-lua-scripts-for-routing-and-dns)): a template with `routing.script` and `dns.script` together with fallback/parallel switches or servers with domains is rejected on save; such scripts in old templates are dropped with a warning when the config is built (xray-core v26.10.21; Xray-core#7124, Xray-core#7136).
-- **XDRIVE in an outbound — VLESS only** ([11.4](#114-outbounds-outgoing-connections)): selecting XDRIVE turns on Mux, `flow` is not written, outbounds the core does not accept are skipped with a warning; the storage service is called `google-drive` (Xray-core#7182).
-- **A private DoH server works** ([11.6](#116-dns)): the auto-rule for a private DNS server opens the port from the URL (443 by default) for `https://` and `h2c://`, not 53 (#6918).
-- **The TCP check understands IPv6** ([11.4](#114-outbounds-outgoing-connections)): an outbound with an IPv6 address without brackets is no longer marked unavailable (#6850).
+- **§ 11.4.** AmneziaWG import, Dialer Proxy and Freedom settings.
+- **§ 11.6.** DNS server ordering.
+- **§ 11.11.** Socket validation and configuration diagnostics.
 
 ### Changes in section 12 — Nodes (multi-panel, master/slave)
 
-- **The "Node administrator" token** ([12.2](#122-adding-and-editing-a-node)): the `node-admin` scope includes the `node-sync` permissions and lets the master update the node's panel; `node-sync` does not allow updating (#6666).
-- **Threshold for node-down notifications** ([12.7](#127-how-inbounds-and-clients-are-synchronized)): `node.down` is sent after the set number of consecutive failed checks, by default after one (#6768).
-- **A node's disable does not stick** ([12.7](#127-how-inbounds-and-clients-are-synchronized)): if the master allows a client, an accidental "disabled" from the node does not flip the client between states (#6870).
-- **A recreated client does not vanish from the node** ([12.7](#127-how-inbounds-and-clients-are-synchronized)): re-adding a node inbound with a just-deleted email clears the deletion mark.
+- **§ 12.4.** Node throughput and online counts.
+- **§ 12.5.** Remote Xray and panel restarts.
 
 ### Changes in section 13 — Panel Settings
 
-- **Proxy and client address** ([13.4](#134-session-panel-proxy-and-trusted-proxies-proxy-and-server-tab--proxy-and-server)): describes how the panel chooses the client address from `X-Forwarded-For` and `X-Real-IP`, and adds a Caddy example with `header_up X-Real-IP {remote_host}`.
-- **Forum topic for bot notifications** ([13.5](#135-telegram-bot-telegram-bot-tab--telegram-bot)): in "Admin Chat ID" you can specify `chatId:topicId`, and notifications go to the given topic of a forum supergroup.
-- **Bot setup warnings** ([13.5](#135-telegram-bot-telegram-bot-tab--telegram-bot)): the test message checks the bot's capabilities and warns if inline mode is off or privacy mode is on.
-- **Node notification threshold** ([13.5](#135-telegram-bot-telegram-bot-tab--telegram-bot)): `nodeDownThreshold` (default 1) delays `node.down` until the set number of consecutive failed checks (#6768).
-- **The `node-admin` token scope** ([13.9](#139-administrator-account-and-api-tokens)): a node token that is additionally allowed to update the node's panel; token lookup by index reduces load (#6666, #6915).
+- **§ 13.2.** Follow system theme.
+- **§ 13.7.** Traffic webhook interval, restarts and node timeout.
+- **§ 13.9.** Built-in MCP with API token scopes.
 
 ### Changes in section 14 — Telegram Bot
 
-- **The bot is rebuilt around one "live" screen** ([14.2](#142-main-menu-and-buttons)): taps edit a single message with a picture and a keyboard, the path "Panel › …" sits above the text, every screen has "⬅️ Back", and long text is paged ("Page X of Y", caption limit 1024 characters). The administrator's main menu is four sections (🖥 Server, 👥 Clients, 🚦 Traffic, ⚙️ Maintenance) and "🔄 Refresh" (#6760).
-- **Inbound and client lists open through inline search** ([14.2](#142-main-menu-and-buttons)): the "🔍 Find inbound…" / "🔍 Find client…" buttons. Inline mode must be enabled once in @BotFather with `/setinline` ([14.1](#141-enabling-and-configuring-the-bot)); while it is off, the bot shows "⚠️ Inline mode is off" with instructions and a "Check again" button, and panel settings show the warning "Inline mode is disabled" after the "Send Test Message" button (request `POST /panel/api/setting/tgBotCapabilities`) (#6760).
-- **The bot works in private chats only** ([14.1](#141-enabling-and-configuring-the-bot)): in groups and channels it replies "🤖 This bot works in private chat only…", and group Privacy mode is now just an informational warning "Group Privacy is on" (#6760).
-- **The "/" menu contains only `/start`; the "Commands" button is removed** ([14.3](#143-bot-commands)): the other commands work if typed manually. Actions are grouped by section, and ♻️ Restart Xray and 📢 Broadcast buttons are added (#6760).
-- **Notifications are live cards** ([14.5](#145-notifications-and-reports)): a repeat of an event within 30 minutes edits the same message and counts "🔁 repeated N× · last HH:MM:SS", every message has "🙈 Hide"; the separate rate limiter is removed; successful and failed logins are different cards. A periodic report replaces the previous one instead of piling up (#6760).
-- **The "➕ New client" wizard starts with a draft** ([14.4](#144-client-management-administrator-only)): inbounds are chosen with the "Attach inbound (N)" button with a checklist and "✅ Done", so a client can be attached to several inbounds at once; after creation the client card opens (#6760).
-- **QR codes are one sheet image** with a numbered legend "🔳 QR codes:" instead of several messages ([14.2](#142-main-menu-and-buttons)); the DB backup arrives as one message with a caption and `config.json` ([14.6](#146-backup-and-logs)) (#6760).
-- **Administrator notifications can be directed to a forum topic** ([14.1](#141-enabling-and-configuring-the-bot)): in the "Admin Chat ID" field, `:topicId` is appended to the chat ID, for example `-1001234567890:42`. Topic 1 equals General; two different topics of one chat is an error (#6879).
-- **Client lookup by Telegram ID uses the indexed clients table** ([14.3](#143-bot-commands)): the bot determines the access level faster on panels with many clients (#6887).
-- **3.11.0 limitations** ([14.4](#144-client-management-administrator-only), [14.6](#146-backup-and-logs)): the bot no longer gives an administrator other clients' links and QR codes (the admin links menu is removed, the client card has no such buttons) — take them from the panel; "📄 Get Ban Logs" sends only the previous journal `3xipl-banned.prev.log` (#6984, #6990).
+- **§ 14.2.** Individual QR codes and setup guides.
+- **§ 14.5.** WeCom and webhook delivery.
 
 ### Changes in section 16 — Operations: backups, logs, updating, CLI
 
-- **Clean service stop** ([16.5](#165-restarting-and-updating-the-panel)): the units use `KillMode=mixed`, the panel itself stops Xray and the helper processes, and no false termination error is written to the journal (#6884).
-- **Client IPs with fail2ban off** ([16.3](#163-xray-logging-level-and-configuration)): the panel keeps recording addresses; limit-based blocking still requires fail2ban (#6830).
-- **The `node-admin` scope in the CLI** ([16.7](#167-console-menu-and-cli-x-ui)): `x-ui setting -getApiToken -tokenScope node-admin`.
-- **AmneziaWG kernel module** ([16.7](#167-console-menu-and-cli-x-ui)): the `x-ui install-awg-kernel` command builds and installs the module via DKMS for AmneziaWG kernel mode.
+- **§ 16.7.** Web Base Path in the console menu.
 
 ## 1. Introduction, Requirements, and Installation
 
@@ -365,6 +326,8 @@ If the architecture is not in this list, the script prints "Unsupported CPU arch
 Before installing the panel, the script automatically installs a base set of packages (names vary by distribution): `cron`/`cronie`/`dcron`, `curl`, `tar`, `tzdata`/`timezone`, `socat`, `ca-certificates`, `openssl`.
 
 ### 1.3. Installation Methods
+
+3.12.0 bundles **Xray-core 26.11.9** and **mtg-multi 1.17.0**. Before upgrading, check the Xray template for unencrypted VLESS or Trojan outbounds to CGNAT, benchmarking and other ranges that the new core treats as public. Enable encryption or change the destination. Scheduled geodata updates accept up to 100 `.dat` assets, a valid cron expression and an `@every` interval of at least one minute. On first start the panel rotates the web session key, merges group names that differ only in case or surrounding whitespace, and migrates `blockDelay` to `delay` in blocking Freedom rules.
 
 #### Method 1. Installation Script (Recommended)
 
@@ -674,6 +637,8 @@ If the panel opens and accounts are in place, the original `x-ui.db` can be dele
 This section covers everything related to authenticating the administrator of the 3X-UI panel: the login form, two-factor authentication (TOTP), brute-force protection, changing credentials, changing the panel's secret path and port, session lifetime, and synchronization/authentication via LDAP.
 
 ### 2.1. Login form
+
+3.12.0 starts a fresh session on login. Administrators must sign in again after upgrading. The login limiter counts parallel requests and applies per IP across usernames.
 
 The login page is served at the root of the panel's secret path (`webBasePath`). If the user is already authenticated, they are automatically redirected to `…/panel/`. The page has a theme switcher, an interface language selector, and the form itself.
 
@@ -1024,6 +989,8 @@ This is the standard Unix metric: the average number of processes waiting in the
 
 ### 3.8. Network: Speed and Total Traffic
 
+3.12.0 can collect network statistics from the default-route interface or a named interface. This helps avoid counting traffic twice when it passes through several interfaces. Overview charts offer time ranges from two minutes to twelve hours.
+
 **Only physical interfaces** are counted. Virtual and tunnel interfaces are excluded: `lo`/`lo0` and everything starting with `loopback`, `docker`, `br-`, `veth`, `virbr`, `tun`, `tap`, `wg`, `tailscale`, `zt`. Values are summed across all remaining interfaces.
 
 **Overall Speed** — instantaneous speed, counter delta over the interval:
@@ -1043,6 +1010,8 @@ This is the standard Unix metric: the average number of processes waiting in the
 Packet rates (packets/s) and total packet counters are also collected — they are shown on the *Network Packets* history tab. Network history rows: `netUp`, `netDown`, `pktUp`, `pktDown`.
 
 ### 3.9. Server IP Addresses
+
+3.12.0 lets you set the public address refresh interval, disable IPv6 discovery and set fixed public IPv4 and IPv6 addresses.
 
 The *IP Addresses* block shows `IPv4` and `IPv6`. External addresses are determined via third-party services (`api4.ipify.org`, `ipv4.icanhazip.com`, `v4.api.ipinfo.io/ip`, `ipv4.myexternalip.com/raw`, `4.ident.me`, `check-host.net/ip` for IPv4 and equivalent services for IPv6). The list is tried in order until the first successful response; timeout per request is 3 s.
 
@@ -1564,6 +1533,8 @@ After fallbacks are saved, the server triggers an Xray restart so that the new `
 
 ### 4.6. Periodic traffic reset
 
+The **Keep client usage** switch (`preserveClientTraffic`, 3.12.0) appears when a schedule is enabled. The scheduled reset clears inbound counters while retaining client counters and quotas. Client usage can still be reset explicitly.
+
 The **Traffic reset** block configures automatic reset of the inbound's traffic counters on a schedule. Description:
 
 > "Automatically reset the traffic counter at the specified intervals."
@@ -1585,7 +1556,7 @@ Drop-down list:
 | `weekly` | **"Weekly"** |
 | `monthly` | **"Monthly"** |
 
-For each period a cron job is registered that runs on the corresponding schedule (`@hourly`, `@daily`, `@weekly`, `@monthly`). The job selects all inbounds with the given `trafficReset` and, for each, resets the counters of the inbound itself (`up=0`, `down=0`) **and** the traffic of all its clients. That is, a periodic reset affects both the inbound and its clients.
+For each period a cron job is registered that runs on the corresponding schedule (`@hourly`, `@daily`, `@weekly`, `@monthly`). The job selects all inbounds with the given `trafficReset` and, for each, resets the counters of the inbound itself (`up=0`, `down=0`) and also clears client traffic when **Keep client usage** is off.
 
 **Quota-disabled entries are re-enabled.** A client that exhausted its quota is disabled (in the traffic table, in its own record and in the inbound's `settings`), and an inbound with a total traffic limit is switched off when `up` + `down` reaches the limit. A periodic reset not only zeroes the counters but also brings back into service:
 
@@ -2002,6 +1973,8 @@ When to choose SOCKS/HTTP: for local or service proxy access without complex mas
 
 ### 5.9. WireGuard (inbound)
 
+In 3.12.0, each WireGuard client can have multiple devices with separate keys, addresses, configurations, QR codes and subscription URLs. The existing credentials remain the primary device. Use the client card to create, rename, disable or delete additional devices. All devices share the client quota, expiry and enabled state. The limit defaults to five, including the primary device, and accepts values from 1 to 32. Disabled devices still count toward the limit and retain their addresses. An attached node must support multiple devices before it can serve them.
+
 Purpose: WireGuard inbound — a WireGuard VPN tunnel, not a disguised proxy. Transport and TLS/REALITY do not apply to it.
 
 **As of version 3.4.2 WireGuard has been moved to a multi-client model** (like VLESS/VMess/Trojan/Shadowsocks/Hysteria). The inbound itself stores only the server part; peer devices are now added as regular **clients** (see section 8) — with automatic in-tunnel address assignment, subscription support, traffic/expiry limits and groups. The former inline "Peers / Add peer" list has been removed from the inbound form: a new inbound is created without peers, and each client is assigned an address automatically.
@@ -2176,6 +2149,8 @@ When to choose Hysteria: when you need QUIC transport and resilience on unstable
 - A **Hysteria2 client that has used up its traffic quota or expired is force-disconnected**. An already open session used to keep downloading until Xray restarted, so the limit did not really take effect until then.
 
 ### 5.12. MTProto (Telegram Proxy)
+
+3.12.0 records MTProto client IP addresses and enforces the client IP limit when IP limiting is enabled.
 
 > Added in version **3.3.0**. Protocol value — `mtproto`.
 
@@ -2588,6 +2563,8 @@ The purpose of the **Host**, **Path** and **Headers** fields is the same as in W
 
 ### 6.7. XHTTP / SplitHTTP (`xhttpSettings`)
 
+In 3.12.0, XHTTP inbounds and outbounds can use a separate download endpoint. The editor preserves `downloadSettings`, which also reaches share links and supported subscription formats. Saving also preserves `h2Params`.
+
 XHTTP (also known as SplitHTTP) is the modern multiplexable HTTP transport of xray-core. It splits the upstream and downstream flows into separate HTTP requests, which suits CDNs and environments with connection-duration limits well. Not all fields are visible in the editor at once: some of them appear depending on the selected mode (`mode`) and the enabled toggles.
 
 #### Basic fields (always visible)
@@ -2765,6 +2742,8 @@ The presets are mutually exclusive: choosing one clears the other field, so a st
 ---
 
 ### 6.10. XDRIVE (`xdriveSettings`)
+
+3.12.0 adds S3-compatible storage to XDRIVE. The selected service determines the connection settings and field hints.
 
 **XDRIVE** (since 3.10.0) carries the stream as files in a shared storage folder that both sides can reach: the server does not accept connections on its own port but polls that folder, and the client writes and reads session files in it. The storage can be Google Drive, a local folder, or any HTTP storage API described by a template. The transport is selected in the **"Transport"** list as **XDRIVE**; the same sub-form is also used in the outbound form.
 
@@ -3130,6 +3109,8 @@ You do not have to type the value by hand: under the field there is a helper, **
 
 ### 7.4. REALITY Mode
 
+3.12.0 supports spare REALITY targets and optional automatic replacement. The panel checks the active target every ten minutes. After three failed checks, it tests the spares and selects the first that passes a REALITY connection check.
+
 Fields of the `realitySettings` block. REALITY does not use an SSL certificate: instead it uses a borrowed TLS handshake from an external domain and an X25519 key pair.
 
 #### Disguise Parameters
@@ -3260,6 +3241,8 @@ Here `pbk` is the X25519 public key, `sni` is the borrowed domain from **Target*
 A client is a VPN user account: a set of credentials (UUID or password) bound to one or more inbounds, with its own traffic quota, expiry date, and concurrent connection limit. In this fork a client is a standalone entity (the `clients` table): the same client can be bound to multiple inbounds at once, sharing a common UUID/password and a shared traffic counter. The **Clients** section shows all panel accounts regardless of inbound, with search, filters, sorting, and bulk operations.
 
 ### 8.1. Client fields
+
+The 3.12.0 client editor shows lifetime traffic, usage per node, previous usage cycles and a history of changes with their source.
 
 Every field of the **Add client** / **Edit client** editor is described below.
 
@@ -3499,6 +3482,8 @@ Clears the accumulated IP log for the client (`POST /clearIps/:email`), lifting 
 
 ### 8.4. Bulk operations
 
+In 3.12.0, Bulk Adjust can append external links to the selected clients.
+
 In the client list you can select multiple records (**Select all**, **Clear all**); the counter shows "{count} selected". Available actions for the selection:
 
 - **Delete ({count})** (`POST /bulkDel`) — bulk delete. Confirmation: "Delete {count} clients?", "Each selected client is removed from all bound inbounds and its traffic record is destroyed. This action cannot be undone.". Toast: "Deleted clients: {count}", and on partial failure — "Deleted: {ok}, failed: {failed}".
@@ -3536,6 +3521,8 @@ When nothing is selected, the **More** menu on the **Clients** page offers three
 Clients can be exported and imported as portable JSON (the endpoints `POST /panel/api/clients/export` and `/panel/api/clients/import`). As of 3.9.0 the export also carries the client's **traffic counters** (`up`, `down`, the number of resets, last online), and the import restores them **only for newly created** clients; existing ones (matched by email) end up in `skipped` and keep their own counters (#6469).
 
 ### 8.5. Search, filters, and sorting
+
+In 3.12.0, the Columns menu lets you choose visible fields. Colors mark clients nearing or reaching their limits. Live speeds are also shown for clients served by nodes.
 
 Above the list there is a search bar ("Search email, comment, sub ID, UUID, password, auth, Telegram ID…") — it searches by email, comment, subId, UUID, password, auth, and (again as of 3.5.0) by **Telegram ID**. Result counter: "Showing {shown} of {total}".
 
@@ -3622,6 +3609,8 @@ Summary counters on the page:
 | Clients in group | The number of clients in a specific group (a table column). |
 
 ### 9.4. Group fields and columns
+
+3.12.0 lets you assign host rules to a group. Subscriptions use the client rules first, then its group rules, then the inbound default host pool.
 
 A group record in the `client_groups` table contains:
 
@@ -3920,6 +3909,8 @@ The field is edited in the inbound form alongside the share address settings and
 
 ### 10.2. Subscription server settings
 
+3.12.0 adds a per-IP request limit for the subscription server. It returns HTTP 429 with `Retry-After` when the limit is exceeded. You can block a device HWID from the subscription device list. A blocked device occupies no slot and is refused on every subscription route. For limit rejections, an optional setting serves one unusable configuration in the requested format so a compatible client replaces its saved list.
+
 All subscription parameters are located in the panel settings under the **"Subscription"** tab. Each parameter is described below; the internal settings key and default value are shown in parentheses.
 
 The section is divided into tabs: **"General"**, **"Information"**, **"Profile"**, **"Certificates"**, **"Happ"**, **"Clash / Mihomo"**, and **"Incy"**. Subscription title, support URL, profile page URL, announcement, and theme directory fields are on the "Profile" tab; Clash/Mihomo and Incy routing rules are on their respective tabs; encoding, the remark template, the info config, the status templates, and the subscription update interval are on the "Information" tab. The "Happ" tab holds the "Happ Header Auto-Detection" toggle and its own sub-tabs — they are covered in [10.7](#107-happ-client-integration). Paths, reverse proxy URIs, and the JSON and Clash subscription parameters are set on a separate **"Sub Formats"** settings page (see [10.4](#104-output-formats)), and balancers on the **"Sub Balancers"** page (see [10.3](#103-subscription-balancers-370)).
@@ -4061,6 +4052,8 @@ The resulting link will then look like `https://cfg.example.com/u/ivan2025`. For
 
 ### 10.3. Subscription balancers (3.7.0)
 
+In 3.12.0, the panel shows why a subscription balancer produces no entry. `GET /panel/api/sub-balancers` returns those reasons in `problems[]`.
+
 The **"Sub Balancers"** settings page adds profiles to the **JSON subscription** that pick the best of your servers on their own. Each enabled balancer is one extra profile in the output; in the client config it expands into `routing.balancers` + `burstObservatory`, which means the choice is made by the client app from its own measurements, not by the panel.
 
 | Field | Description |
@@ -4180,6 +4173,8 @@ An inbound with the **XDRIVE** transport (`network: "xdrive"` with any protocol,
 > ⚠️ **The JSON subscription hands out the XDRIVE storage secrets.** Both ends of XDRIVE work with the same storage and the same credentials, so the `xdriveSettings` block goes into the JSON subscription in full — with `secrets` (for Google Drive these are the Client ID, Client secret, and Refresh token), `remoteFolder`, and the storage template. **Every client of such an inbound receives these credentials**, and with them access to the storage within the limits of their permissions. Create a separate account/project with minimal permissions for XDRIVE, give the subscription only to trusted users, and in case of a leak revoke and reissue the token.
 
 ### 10.5. Subscription info page and QR codes
+
+In 3.12.0, the subscription page can switch the QR code between raw, JSON and Clash.
 
 If **any of the three subscription links** — raw, JSON or Clash — is opened in a browser (or the `?html=1` or `?view=html` query parameter is explicitly appended, or the `Accept: text/html` header is sent), the server returns a visual **subscription info page** ("Subscription Info") instead of a raw response. Before 3.5.0 only the main `/sub/` link worked this way, while `/json/` and `/clash/` returned raw JSON/YAML to the browser. VPN clients still receive the machine-readable response because they do not request HTML.
 
@@ -4577,6 +4572,8 @@ The MTProto inbound has a **"Route through Xray"** toggle (disabled by default) 
 
 ### 11.4. Outbounds (outgoing connections)
 
+3.12.0 can import AmneziaWG from a `vpn://` link or an outbound subscription. The outbound form warns when a Dialer Proxy tag matches no outbound. The new core uses `delay` and `logLevel` for blocking Freedom final rules.
+
 The list of `outbounds`. Buttons: **Create Outbound**, **Edit Outbound**. Tooltip: *"Modify the configuration template to define outgoing connections for this server"*.
 
 The reference template has two mandatory outbounds:
@@ -4856,6 +4853,8 @@ When an outbound or balancer is deleted, in the same action the panel **cleans u
 
 ### 11.6. DNS
 
+In 3.12.0, drag DNS servers to reorder them in the configuration.
+
 The `dns` section. Enable with: **Enable DNS** (tooltip: *"Enable the built-in DNS server"*).
 
 > As of 3.5.0, DNS servers on **private IPs** (for example, your own AdGuard/Pi-hole in the same docker network) work out of the box: the panel automatically inserts and maintains a managed allow rule (direct, restricted to the DNS server's port: for a remote DoH — `https://` and `h2c://` — it is the port from the URL, 443 by default, and the `port` field of the object form is ignored for it, as Xray itself ignores it, #6918) **before** the blocking `geoip:private` rule and keeps it in sync when `dns.servers` changes. Previously Xray's own DNS queries were silently blocked by that rule, adding ~4 s of delay for every new domain; manual rules are no longer needed (manually created ones are not touched).
@@ -5081,6 +5080,8 @@ The reference template includes a `metrics` section (`listen: "127.0.0.1:11111"`
 > Outbound testing in HTTP mode spins up a **separate temporary** Xray instance with its own `metrics` listener on a random port — this is not the same listener as in the main config.
 
 ### 11.11. Saving, restart, and automatic transformations
+
+3.12.0 checks a configuration before replacing the working one. If the core cannot bind a new socket, the running configuration keeps serving traffic. Logs include the reason, process IDs and duration of start, stop, restart and apply operations.
 
 #### Buttons
 
@@ -5407,6 +5408,8 @@ On the **Nodes** page there is a separate **Node mTLS** section — a mutual TLS
 
 ### 12.4. What is shown for each node
 
+In 3.12.0, the node list shows current upload and download speeds. When a node reports more online clients than the synced count, the panel shows both counts.
+
 Table columns and node card fields (observed state, populated on each heartbeat poll):
 
 | Field | Description |
@@ -5440,6 +5443,8 @@ For inbounds hosted on the node, the page shows online clients, counters, and **
 When polling fails, the error text is saved and shown as a readable message, which helps diagnose the cause of the "offline" state.
 
 ### 12.5. Node actions
+
+In 3.12.0, the central panel can restart Xray or the panel on a node.
 
 - **Test connection** (`POST /test`) — in the node form, tests the connection using the entered (not yet saved) parameters with a 6-second timeout. Result: "Connection OK ({ms} ms)" or "Failed to connect". Useful for debugging address/port/token/TLS before saving.
 - **Check now** (the "Check now" button, `POST /probe/:id`) — an unscheduled poll of an already saved node; immediately updates status and metrics (CPU/memory/uptime/latency/versions) and records a heartbeat. On failure — "Check failed".
@@ -5651,6 +5656,8 @@ The "Settings" section (page title — **Panel Settings**) controls the behavior
 The restart is performed by sending the `SIGHUP` signal to the panel process (or via a registered restart hook). On Windows, automatic restart via signal is not supported. **Changes to listening parameters (IP, port, path, domain, certificates, time zone) are applied only after the panel is restarted.**
 
 ### 13.2. General settings ("Panel" tab / *General*)
+
+In 3.12.0, the panel can follow the system theme and update when the OS switches between light and dark.
 
 #### Interface language (*Language*)
 
@@ -5896,6 +5903,8 @@ The time is interpreted in the zone from the "Time Zone" setting (section 13.6).
 
 ### 13.7. External traffic and Xray behavior ("External Traffic" tab / *External Traffic*)
 
+In 3.12.0, the external traffic notification interval ranges from 5 to 3600 seconds. The option to restart Xray on quota depletion or expiry is independent of manual disables. The node traffic fetch timeout is configurable.
+
 | Field | Key | Default | Description |
 | --- | --- | --- | --- |
 | External Traffic Inform (*External Traffic Inform*) | `externalTrafficInformEnable` | `false` | Notify an external API on every traffic update. Hint: "Inform external API on every traffic update.". |
@@ -5919,6 +5928,8 @@ The time is interpreted in the zone from the "Time Zone" setting (section 13.6).
 - **Purpose:** the URL used when testing the operability of outbound connections. When set, it is sanitized as an HTTP(S) URL.
 
 ### 13.9. Administrator account and API tokens
+
+3.12.0 adds an optional MCP server under the API token settings. It defaults to off. Requests to `/panel/api/mcp` use the panel token, follow its scopes and are logged.
 
 These parameters are on the adjacent tab ("Account" / *Authentication*) and are covered in detail in the security section; here is a brief summary of the keys.
 
@@ -6174,6 +6185,8 @@ The **Send Test Message** button next to the bot settings sends a test message t
 
 ### 14.2. Main menu and buttons
 
+In 3.12.0, a customer can open a single link with its own QR code. The links screen shows remaining traffic and expiry, and the home screen links to setup guides for five platforms.
+
 The menu is invoked with the **`/start`** command — the only command registered in Telegram's "/" menu; the other commands (see [14.3](#143-bot-commands)) work if typed manually.
 
 The bot interface is **one "live" screen per chat**: a message with a picture (the bot's avatar or a black tile), text in the caption and an inline keyboard. Pressing a button does not send a new message but **edits** the current one; the bot sends a new one only when there is nothing to edit (the screen was deleted or is too old). A path like "Panel › Server" is shown above the text. Every screen except the main one ends with a "⬅️ Back" button that returns to the main menu. Text that does not fit in the caption (1024 characters) is paged: a "‹ Page 2 of 5 ›" row with navigation buttons appears at the bottom. One-off messages (notifications, backup, files) arrive as separate messages with a "🙈 Hide" button that deletes them.
@@ -6270,7 +6283,7 @@ The administrator opens a client card from search ("👥 All Clients" or the cli
 | 🔗 Invite link | (3.9.0) Creates a `https://t.me/<bot>?start=…` link: the **first** person to open it is bound to this client. The link is single-use, answers an invalid and an already-used token identically (no guessing possible), and is rate-limited to 5 attempts per hour per account. Manual linking via `/id` is kept (#6518). |
 | 🔘 Enable/Disable | Enables or disables the client. Requires confirmation "✅ Confirm enable/disable user?". |
 
-> **3.11.0 limitation.** The administrator's client card has no "🔗 Links" / "🔳 QR code" buttons, and the former admin links menu has been removed: the bot does not give the administrator other clients' links and QR codes — get them in the panel (section 8). Administrators still see their own subscriptions the way a client does, if their Telegram ID is linked to a client (#6984).
+3.12.0 restores the Links and QR Code buttons on the administrator’s client card.
 
 All operations that change the configuration (traffic/IP limit, expiry date, Telegram user link/unlink, enable/disable) flag Xray for a restart when necessary so the changes take effect. After a successful operation the bot displays a confirmation like "✅ <email>: …" and shows the client card again.
 
@@ -6281,6 +6294,8 @@ If a client's expiry is in "after first use" mode, the card shows it as a number
 **The "Add Client" wizard.** The wizard starts not with inbound selection but with a **draft**: the bot immediately shows a card with default values filled in (a random email, unlimited traffic and expiry), and they are changed with the buttons "⚙️📧 Email", "⚙️💬 Comment", "🚧 Traffic Limit", "📅 Change Expiry Date", "🔢 IP Limit", "👤 Set Telegram User". Inbounds are chosen with the "Attach inbound (N)" button (N is how many are selected): a list with ☐ / ✅ marks opens, and a client can be attached to several inbounds at once; protocols without clients (Tunnel, Mixed, HTTP) are not in the list. "✅ Done" returns to the card; a client cannot be created without at least one selected inbound. The wizard is finished with the "Submit As Enable ✅" and "Submit As Disable ☑️" buttons, and "❌ Cancel" discards the draft; after creation the new client's card opens. The draft is kept separately for each chat, so two administrators can add clients at the same time without overwriting each other's values. The draft card is formatted with HTML markup, and the entered values (email, comment, Telegram ID, inbound remarks) are escaped — a `<` character in them does not break the message. The expiry is set with the "♾ Unlimited(Reset)", "🔢 Custom" and "7 Days" … "12 Months" buttons: choosing again **replaces** the expiry instead of adding to it, and the expiry counts from the client's first use. The "Add …" buttons in the "📅 Change Expiry Date" menu of an existing client, by contrast, extend the current expiry.
 
 ### 14.5. Notifications and reports
+
+In 3.12.0, alerts and scheduled reports can go to WeCom or a generic webhook.
 
 Notifications are sent to all administrators (all User IDs from `tgBotChatId`); if a forum topic is specified for an administrator (`chatId:topicId`), they arrive in that topic.
 
@@ -6363,7 +6378,7 @@ The "expiring soon" thresholds come from the panel's general settings: traffic r
 - **DB Backup** (the "💾 Get DB Backup" button or the checkbox in the periodic report): the bot sends the database file (`x-ui.db`, or `x-ui.dump` for PostgreSQL) **as one message with a caption** — the caption holds the host name, the backup time and the "Deplete Soon" summary (if the caption does not fit in 1024 characters, the summary goes in the next message) — and the Xray configuration file `config.json` as a separate document.
 
 The name of the backup file sent by the bot is derived from the server's address: the value of **webDomain** is used, and if it is not set — the server's public IP. This helps identify which server the file came from when backups are collected from multiple panels. If the address cannot be determined, a generic name is used.
-- **Ban Log** (the "📄 Get Ban Logs" button): sends a message with the host name and time, then the log file of IP addresses banned for exceeding the IP limit (the `3xipl-banned.prev.log` journal). If the file is missing, the bot replies "❗ No results"; Telegram does not accept an empty file, in which case only the host-name message arrives. As of 3.11.0 the bot sends only this previous journal; check the current `3xipl-banned.log` (up to 3.10.2 it came as a second file) on the server (#6990).
+- **Ban Log** sends the log of addresses banned by the IP limit. 3.12.0 restores delivery of the current log.
 
 ### 14.7. Operational notes
 
@@ -7059,11 +7074,13 @@ The panel registers a number of background tasks at startup. Their schedules are
 
 Additional notes:
 
-- **Periodic traffic reset** only fires for inbounds that have the corresponding auto-reset mode selected (hourly/daily/weekly/monthly). The task resets the traffic for the inbound itself and for all its clients.
+- **Periodic traffic reset** only fires for inbounds that have the corresponding auto-reset mode selected (hourly/daily/weekly/monthly). The task resets the inbound counters and also resets its client counters when **Keep client usage** is off.
 - **Expiry and exhaustion check.** Disabling clients upon expiry or traffic limit exhaustion is performed as part of traffic accounting: clients with an expired `expiry_time` or exhausted quota are flagged and disabled; the next period is calculated if necessary (for cyclic limits and the "count from first use" mode). This is reflected on the "Dashboard" and in lists with the statuses "Expired" / "Exhausted" / "Expiring soon".
 - **Automatic Telegram backup** is a side effect of the report task; there is no separate cron schedule for backup alone. Therefore the frequency of automatic backups equals the frequency of the bot's report. The Discord bot's automatic backup works the same way.
 
 ### 16.7. Console menu and CLI (`x-ui`)
+
+The 3.12.0 `x-ui` menu can set a random or custom Web Base Path. The panel restarts after confirmation. A settings reset lists inbounds left on the default panel ports.
 
 On the server, the panel is managed with the `x-ui` command. Without arguments it opens the interactive "3X-UI Panel Management Script" menu; with an argument it runs a specific subcommand. Menu items related to operations:
 
