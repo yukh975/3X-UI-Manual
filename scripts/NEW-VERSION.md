@@ -14,29 +14,29 @@ version note). The mechanical steps are committed scripts; three steps are
 multi-agent workflows (analysis, integration, translation) authored from the
 templates in this repo's history.
 
-Repos: upstream mirror `yukh/3x-ui` (GitLab id 15, `~/git/3x-ui`) for reading
+Repos: upstream mirror `yukh/3x-ui` (GitLab id 15, `~/Projects/Applications/3x-ui`) for reading
 source; this manual repo (`yukh/3X-UI-Manual`, id 20). RU is the source of truth.
 
 ## 1. Sync the mirror to upstream
 ```bash
-cd ~/git/3x-ui
+cd ~/Projects/Applications/3x-ui
 git fetch upstream --prune --tags
 git push origin upstream/main:refs/heads/main          # FF main
 git push origin refs/tags/vNEW                         # new tag BY NAME (never --tags)
 git checkout main && git pull --ff-only
-git worktree add ~/git/3x-ui-vNEW vNEW                 # source tree for agents
+git worktree add ~/Projects/Applications/3x-ui-vNEW vNEW                 # source tree for agents
 ```
 
 ## 2. Freeze the previous version as a branch (BEFORE editing main)
 ```bash
-cd ~/git/3X-UI-Manual
-git branch vPREV main && git push origin vPREV         # main still = vPREV here
+cd ~/Projects/Applications/3X-UI-Manual
+git branch PREV main         # main still = vPREV here
 ```
 (Its README already embeds vPREV's "What's new". Branches exist only for previous
 versions; never make a branch for the new latest — main IS it.)
 
 ## 3. Analyze changes — WORKFLOW
-Multi-agent over `git -C ~/git/3x-ui log vPREV..vNEW`: 5 area agents + a
+Multi-agent over `git -C ~/Projects/Applications/3x-ui log vPREV..vNEW`: 5 area agents + a
 completeness critic → user-facing changes mapped to the 16 sections (skip
 refactors/CI/deps/internal). Output JSON of changes per section.
 
@@ -59,10 +59,9 @@ Never re-translate whole changed sections (mostly-unchanged text — huge waste)
 ONLY each op's payload + the small header prose, then drop them into each language IN
 PLACE via the same language-neutral anchors; untouched prose is never rewritten.
 ```bash
-# 1) translate payloads only: workflow fills ops.json text{} for the other 11 languages
-#    (ch.text.ru -> en/uk/zh-CN/zh-TW/fa/ar/tr/pt/es/ja/id/vi). Bytes translated ≈ bytes changed.
-# 2) apply the SAME ops to the 12 non-RU languages in place (RU already done in step 4):
-python3 scripts/lib/apply_change_ops.py ops.json en uk zh-CN zh-TW fa ar tr pt es ja id vi
+# 1) translate payloads only: workflow fills ops.json text{} for English. Bytes translated ≈ bytes changed.
+# 2) apply the SAME ops to EN in place (RU already done in step 4):
+python3 scripts/lib/apply_change_ops.py ops.json en
 # 3) per-version header bits still need translating into each chunk-00: the "What's new"
 #    bullets + version-note line (small workflow). Item TITLES = the section's existing
 #    translated heading (copy it — do NOT re-translate). Then:
@@ -71,7 +70,7 @@ python3 scripts/lib/switcher.py
 python3 scripts/lib/toc.py             # rebuild every TOC from its headings (anchors can't drift)
 PYTHONPATH=scripts/lib python3 scripts/lib/fixlinks.py   # repair body cross-refs after renumbering
 python3 scripts/lib/checklinks.py      # GATE: every #anchor must resolve — must print all OK
-# READMEs (all 13): bump the version literal in readme-shells.json, then:
+# READMEs (both): bump the version literal in readme-shells.json, then:
 python3 scripts/lib/build_readmes.py scripts/lib/readme-shells.json
 ```
 Fallback only: if a section was reworked so heavily that change ops don't fit, re-translate
@@ -100,14 +99,22 @@ each language's new "What's new" summary (pulled from its manual); the README
 shell prose is stable across bumps, so it is not re-translated. (The first
 multi-language set was a one-time FULL bootstrap; all later bumps are incremental.)
 
-## 6. Build all PDFs + ship
+## 6. Build and review the two PDFs
+
+After checklinks succeeds, build RU and EN and inspect the documents. Send both
+PDFs to the owner for review. Every push to this project can reach GitHub through
+the public mirror. Wait for explicit approval to publish the manual before pushing
+any branch or tag. Use the numeric previous branch name (e.g. 3.12.0).
+
 ```bash
 ./scripts/build-pdf.sh                 # -> pdf/3X-UI-MANUAL.<code>.pdf (RTL ar/fa, CJK fonts)
-git add -A && git commit && git push origin main
+git add -A && git commit
+# After approval to publish the manual only
+git push origin PREV main
 ```
 The push-mirror auto-syncs to GitHub (throttled ~5 min; branch *deletions* don't
 propagate — `git push <gh-url> --delete <branch>` directly). Verify GitHub caught
-up; remove `~/git/3x-ui-vNEW` and `/tmp/src` `/tmp/tr`.
+up; remove `~/Projects/Applications/3x-ui-vNEW` and `/tmp/src` `/tmp/tr`.
 
 ## 7. Publish OUR GitHub Release (no upstream involvement)
 **Do NOT open PRs to MHSanaei repos — the maintainer declined documentation
@@ -115,6 +122,6 @@ up; remove `~/git/3x-ui-vNEW` and `/tmp/src` `/tmp/tr`.
 ours alone.** Publish only to our own repo:
 - **GitHub Release** on `yukh975/3X-UI-Manual`: tag `vNEW` at main HEAD (push the
   tag to GitLab origin first, then create the release on GitHub via `~/.gh-token`);
-  assets = the 13 `pdf/*.pdf` + `3X-UI-Manual-md-<vNEW>.zip` (`zip -j` of the md).
+  assets = both `pdf/*.pdf` + `3X-UI-Manual-md-<vNEW>.zip` (`zip -j` of the md).
 
 Languages: `ru` (source) + `en` — since the post-3.5.0 policy change. (Historic full set through 3.5.0: `ar en es fa id ja pt ru tr uk vi zh-CN zh-TW`.)

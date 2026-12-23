@@ -2,7 +2,7 @@
 
 🇬🇧 English · 🇷🇺 [Русский](3X-UI-MANUAL.ru.md)
 
-**3X-UI version: 3.12.0.** This manual is based on and current for this version. A summary of changes in 3.12.0 relative to 3.11.0 is in the [What's new in 3.12.0](#whats-new-in-3120) section.
+**3X-UI version: 3.13.0.** This manual is based on and current for this version. A summary of changes in 3.13.0 relative to 3.12.0 is in the [What's new in 3.13.0](#whats-new-in-3130) section.
 
 > A detailed English-language manual for the **3X-UI** web panel (Xray-core
 > management): features, configuration and operation, with an explanation of
@@ -13,7 +13,7 @@
 
 ## Table of Contents
 
-- [What's new in 3.12.0](#whats-new-in-3120)
+- [What's new in 3.13.0](#whats-new-in-3130)
 - [1. Introduction, Requirements, and Installation](#1-introduction-requirements-and-installation)
   - [1.1. What Is 3X-UI](#11-what-is-3x-ui)
   - [1.2. Supported Operating Systems and Architectures](#12-supported-operating-systems-and-architectures)
@@ -190,82 +190,84 @@
   - [16.9. Uninstalling the panel](#169-uninstalling-the-panel)
   - [16.10. The `x-ui migrateDB` command](#1610-the-x-ui-migratedb-command)
 
-## What's new in 3.12.0
+## What's new in 3.13.0
 
-3.12.0 updates Xray-core, adds multiple WireGuard devices per client, shows client usage and change history, and supports remote node restarts. Check the Xray template and geodata schedule before upgrading. The changes below are relative to 3.11.0.
+Before upgrading from 3.12.0, check client compatibility and access to regional datasets (§ 1.3).
 
 ### Changes in section 1 — Introduction, Requirements, and Installation
 
-- **§ 1.3.** Upgrade checks and migrations.
+- **§ 1.3.** Upgrade checklist.
 
 ### Changes in section 2 — Panel login and access security
 
-- **§ 2.1.** Web sessions and login rate limiting.
+- **§ 2.1.** Direct links and sign-in.
 
 ### Changes in section 3 — Overview / Dashboard
 
-- **§ 3.8.** Network interface and chart time range.
-- **§ 3.9.** Public address detection.
+- **§ 3.8.** Shared chart interval.
 
 ### Changes in section 4 — Inbounds: creation and common parameters
 
-- **§ 4.6.** Keep client usage during scheduled inbound resets.
+- **§ 4.1.** Tags and list order.
+- **§ 4.8.** Moving an inbound between nodes.
 
 ### Changes in section 5 — Protocols
 
-- **§ 5.9.** Multiple WireGuard devices per client.
-- **§ 5.12.** MTProto IP tracking and enforcement.
+- **§ 5.6.** Shadowsocks with REALITY.
+- **§ 5.9.** Device routes.
+- **§ 5.10.** AmneziaWG profiles.
+- **§ 5.15.** MASQUE links and QR codes.
 
 ### Changes in section 6 — Transport (Stream Settings)
 
-- **§ 6.7.** Separate XHTTP download endpoint.
-- **§ 6.10.** S3-compatible XDRIVE storage.
+- **§ 6.7.** HTTP/2 frame size.
+- **§ 6.12.** Xray options.
 
 ### Changes in section 7 — Connection Security: TLS, XTLS, and REALITY
 
-- **§ 7.4.** Automatic REALITY target replacement.
+- **§ 7.3.** Certificate pin.
 
 ### Changes in section 8 — Clients
 
-- **§ 8.1.** Client usage and change history.
-- **§ 8.4.** Append external links in bulk.
-- **§ 8.5.** Columns, status colors and node client speed.
+- **§ 8.3.** Cloning a client.
+- **§ 8.4.** Bulk actions.
 
 ### Changes in section 9 — Client groups
 
-- **§ 9.4.** Host rules for client groups.
+- **§ 9.1.** Groups on mobile.
 
 ### Changes in section 10 — Subscriptions (Subscription)
 
-- **§ 10.2.** Subscription rate limits and HWID bans.
-- **§ 10.3.** Subscription balancer diagnostics.
-- **§ 10.5.** QR code format selection.
+- **§ 10.3.** Balancer probes.
+- **§ 10.5.** Device limits and export.
 
 ### Changes in section 11 — Xray: routing, outbounds, DNS, and extensions
 
-- **§ 11.4.** AmneziaWG import, Dialer Proxy and Freedom settings.
-- **§ 11.6.** DNS server ordering.
-- **§ 11.11.** Socket validation and configuration diagnostics.
+- **§ 11.4.** OpenVPN and link import.
+- **§ 11.11.** Template migration.
 
 ### Changes in section 12 — Nodes (multi-panel, master/slave)
 
-- **§ 12.4.** Node throughput and online counts.
-- **§ 12.5.** Remote Xray and panel restarts.
+- **§ 12.4.** Configuration status.
+- **§ 12.7.** Shared routing.
 
 ### Changes in section 13 — Panel Settings
 
-- **§ 13.2.** Follow system theme.
-- **§ 13.7.** Traffic webhook interval, restarts and node timeout.
-- **§ 13.9.** Built-in MCP with API token scopes.
+- **§ 13.9.** Tokens and settings.
 
 ### Changes in section 14 — Telegram Bot
 
-- **§ 14.2.** Individual QR codes and setup guides.
-- **§ 14.5.** WeCom and webhook delivery.
+- **§ 14.5.** Traffic alerts.
+
+### Changes in section 15 — Geo databases (geoip / geosite and custom)
+
+- **§ 15.2.** Regional datasets.
 
 ### Changes in section 16 — Operations: backups, logs, updating, CLI
 
-- **§ 16.7.** Web Base Path in the console menu.
+- **§ 16.4.** Preflight and restart.
+- **§ 16.7.** Updates and network checks.
+
 
 ## 1. Introduction, Requirements, and Installation
 
@@ -448,6 +450,9 @@ In Docker, the panel is the container's main process: autostart is controlled by
 - **The systemd service** in the shipped units starts with `KillMode=mixed`: on stop, the panel itself stops Xray and the helper processes (see [16.5](#165-restarting-and-updating-the-panel)).
 - **Node tokens.** For a central panel to update a node's software, it needs a token with the `admin` scope or the new `node-admin` scope; `node-sync` still cannot update the node's panel (see [13.9](#139-administrator-account-and-api-tokens)).
 - **Database migrations run on their own.** The `nodes.down_notified` and `nodes.unavailable_metrics` columns and the `idx_api_tokens_token` index are added; nodes that are already offline at the moment of the upgrade are treated as announced, so there is no repeated `node.down` for them.
+
+Back up the database. Version 3.13.0 ships Xray-core 26.12.22. Coordinate upgrades at both ends for XDRIVE or the `xmc` mask. Clients reading JSON subscriptions with Trojan or Shadowsocks need Xray-core 25.10.15 or later. Use session pooling for PostgreSQL or connect directly. Before recreating a Docker container, check access to GitHub from inside it (§ 15.2).
+
 
 ### 1.4. First Launch and Default Credentials
 
@@ -664,6 +669,9 @@ Behavior and messages:
 **Example: logging in via the API.** When 2FA is off, the login and password are enough; when 2FA is on, the `twoFactorCode` field is added:
 
 ```bash
+
+Opening a protected page with an expired session returns the login form with HTTP 401. Signing in takes you back to that page. For a 403, check the domain and the reason in the panel log.
+
 # Without 2FA
 curl -i -X POST https://panel.example.com:2053/my-secret/login \
   -H 'Content-Type: application/x-www-form-urlencoded' \
@@ -1008,6 +1016,9 @@ This is the standard Unix metric: the average number of processes waiting in the
 | Received (*Received*) | Total bytes received. |
 
 Packet rates (packets/s) and total packet counters are also collected — they are shown on the *Network Packets* history tab. Network history rows: `netUp`, `netDown`, `pktUp`, `pktDown`.
+
+Choose an interval on one chart. The dashboard remembers it and applies it to all charts. Switch network speed to bits per second to compare it with your provider’s rate. One byte equals eight bits.
+
 
 ### 3.9. Server IP Addresses
 
@@ -1420,6 +1431,9 @@ As of 3.8.0 the value can be **negative**: to put one inbound first, it is enoug
 
 **The subscription order is edited by its own request.** The `subSortIndex` field (see [10.1](#101-what-subid-is-and-how-the-link-is-formed)) can now be changed through the narrow endpoint `POST /panel/api/inbounds/:id/subSortIndex`. It previously went through `/update/:id`, which takes the whole inbound together with its entire client list: two people editing one inbound at the same time overwrote each other's changes.
 
+Before renaming a tag, check its availability and references. Settings define the initial list order. The table remembers your sort selection. Cloning generates fresh keys, passwords and short IDs.
+
+
 ### 4.2. Sniffing
 
 The **Sniffing** tab edits the `sniffing` block of the Xray configuration, which is stored as raw JSON. Sniffing allows Xray to "peek" at the real domain name/protocol inside a connection for routing purposes.
@@ -1635,6 +1649,9 @@ Deletion removes the inbound from the running Xray (with a restart if necessary)
 The menu also provides: **"Clone"** (a copy of the inbound with a new port and an empty client list), **"Delete all clients"** (`POST /:id/delAllClients` — deletes all clients, the inbound itself is kept), **"Delete depleted clients"**, **"Attach/Detach clients"**, **"Import"**/**"Export inbounds"** (`POST /import`). Details of client operations belong to the section on clients.
 
 ---
+
+Choose More → Move to another node. Select the master or a destination node. Review both addresses, the port and client count. Reserve the move, then confirm the start. You can cancel a reservation before starting. After an interruption, reopen the move and check its phase. Use recovery when offered. Verify clients and recorded usage, update connection addresses and enable the inbound manually at the destination.
+
 
 ## 5. Protocols
 
@@ -1917,6 +1934,9 @@ For legacy ciphers (`aes-256-gcm` etc.) it is the opposite: one password for the
 
 ---
 
+Select TCP for Shadowsocks with REALITY. Distribute this combination through the JSON subscription. A standard `ss://` link cannot represent it.
+
+
 ### 5.7. Dokodemo-door / Tunnel (Transparent Forwarder)
 
 Purpose: transparent forwarder (in the panel — the `tunnel` protocol, implementing `dokodemo-door` behaviour). Accepts traffic and forwards it to a specified address/port, without authentication or clients.
@@ -2025,6 +2045,9 @@ When to choose WireGuard: when you need a WireGuard VPN tunnel specifically, not
 
 ---
 
+Enter comma-separated networks in Client AllowedIPs, for example `10.0.0.0/8, 192.168.0.0/16`. Check AllowedIPs in the exported Peer section. Leaving it blank routes all IPv4 and IPv6 traffic through the tunnel. This affects files and QR codes. Configure server-side peer addresses separately.
+
+
 ### 5.10. AmneziaWG
 
 Purpose: **AmneziaWG** is WireGuard with DPI-resistant obfuscation. The cryptography and the "server + peers" model are WireGuard's, but packets carry junk data, headers are masked and handshake timings are shifted, so the traffic does not match a WireGuard signature. As with WireGuard, transports and TLS/REALITY do not apply.
@@ -2107,6 +2130,9 @@ The module and tools can be installed with `sudo /usr/local/x-ui/x-ui install-aw
 **Stopping and restarting.** On a normal stop the panel writes the final counters and removes the interfaces — as the embedded engine does: a stopped panel does not enforce quotas and expiry, so nothing should be forwarded. Restarting only the panel (`SIGHUP`) leaves the interfaces running. If the panel process crashed, the next start picks up the surviving interfaces without rebuilding them, and traffic between the crash and the first counter read after it is not credited. Interfaces and configurations whose ownership the panel cannot prove (a same-named interface with a different key, a file without the panel's marker, a non-regular file or a symbolic link) are neither changed nor removed.
 
 ---
+
+Choose client generation 1.0, 2.0 or 3.1 before generating parameters. After changing a live server, refresh all its device profiles. Client AllowedIPs follows the WireGuard conventions.
+
 
 ### 5.11. Hysteria (v2 by default)
 
@@ -2284,7 +2310,7 @@ When to choose TUIC: when you need a QUIC proxy with fast connection setup and c
 - **tunnel** — transparent port forwarding.
 - **MTProto** — proxy for bypassing Telegram blocks (FakeTLS); separate `mtg` process.
 - **TUIC v5** — QUIC proxy with congestion control for lossy links; a native server inside the panel, with Xray routing and per-client quotas.
-- **MASQUE** (since 3.10.0) — a CONNECT-IP IP tunnel over HTTP/3 or HTTP/2 with mandatory TLS; clients get the configuration only through the JSON subscription (see [5.15](#515-masque)).
+- **MASQUE** (since 3.10.0) — CONNECT-IP, TLS, `masque://`, QR, JSON.
 
 ### 5.15. MASQUE
 
@@ -2322,7 +2348,7 @@ So a MASQUE inbound with the default ALPN can share a port number with a TCP inb
 
 **Nodes.** A MASQUE inbound can be deployed on a node; the check requires the node's panel to be **v3.9.1** or newer (3.10.0 among released versions), otherwise the save is rejected (see [12.7](#127-how-inbounds-and-clients-are-synchronized)).
 
-**How to share with a client.** MASQUE has no share-link format, so no link, QR code or Clash/Mihomo entry is created for such an inbound, and it is not included in the raw subscription. The client gets a ready configuration from the **JSON subscription** (see [10.4](#104-output-formats)): a `masque` outbound with the server address and port (managed hosts taken into account), `security: tls` and a transport where `user` is the client's email, `pass` its password, and `path` the server path, if one is set.
+Since 3.13.0 you can copy a `masque://` link, display a QR code or issue a JSON subscription. You can import the link as an outbound. The client gets a ready configuration from the **JSON subscription** (see [10.4](#104-output-formats)): a `masque` outbound with the server address and port (managed hosts taken into account), `security: tls` and a transport where `user` is the client's email, `pass` its password, and `path` the server path, if one is set.
 
 **Example: the `settings` and `streamSettings` blocks of a MASQUE inbound** (as the panel stores them; in the Xray config a client's `password` goes out as `pass`):
 
@@ -2671,6 +2697,9 @@ The **XMUX** toggle (`enableXmux`) enables a multiplexing layer that spreads par
 
 ---
 
+If iOS terminates a client under memory pressure, reduce the XHTTP maximum HTTP/2 frame size and retry the download. WebSocket, XHTTP and HTTPUpgrade can generate a random path. Update the reverse proxy and client profiles after changing it.
+
+
 ### 6.8. Hysteria transport (`hysteriaSettings`)
 
 The **Hysteria** transport is not selected in the "Transport" list: it is activated automatically when an inbound is created with the Hysteria protocol, and is hidden for other protocols (when leaving the Hysteria protocol, the network is forcibly reset to `tcp`). The parameters:
@@ -2835,7 +2864,7 @@ The server needs only the path: the host, the Basic auth credentials (`user`/`pa
 | `h2` only | HTTP/2 over TCP |
 | `h3` and `h2` | both: HTTP/3 over UDP and HTTP/2 over TCP |
 
-**Links.** MASQUE has no link format: no link, QR code, or Clash entry is generated for such inbounds; clients receive a ready-made `masque` outbound from the JSON subscription.
+Since 3.13.0 you can copy a `masque://` link, display a QR code or issue a JSON subscription. You can import the link as an outbound.
 
 **Example `streamSettings` for MASQUE with both listeners:**
 
@@ -2942,6 +2971,9 @@ A match with the blocked list outweighs a match with the allowed one. On the cli
 In the client editors (outbound, hosts, the JSON subscription's Final Mask), next to the add button in the **TCP Masks** group there is a **"Presets"** list with two ready-made PattN sets: `tlshello-0-len` and `tlshello-6-98`. Selecting a preset **replaces the whole TCP mask list** with two linked Fragment masks. The first splits the TLS ClientHello (`packets` = `tlshello`) into three segments: lengths `0,104,1` (in `tlshello-0-len` the first segment is empty) or `6,98,1` (`tlshello-6-98`), delay `0`, `maxSplit` `0`. The second splits the next packet: `packets` = `1-1`, lengths `114,1`, delay `1` ms, `maxSplit` `11`. The inbound editor has no presets. The Fragment length check now rejects a zero minimum only in the last element of `lengths` (as the core requires); a zero in an earlier element means an empty segment, which is what `tlshello-0-len` is built on.
 
 ---
+
+Version 26.12.22 adds the `turn` and `proxy-protocol` masks, `xmc` padding schedules, Yggdrasil login and the XDNS alphabet selector. Review § 1.3 before upgrading `xmc` or XDRIVE.
+
 
 ## 7. Connection Security: TLS, XTLS, and REALITY
 
@@ -3106,6 +3138,9 @@ You do not have to type the value by hand: under the field there is a helper, **
 - **ECH target domain** — a domain whose HTTPS record contains `ech=` (presets such as Cloudflare ECH; you can enter your own). The **Automatic — resolve the ECH record for the node's SNI** option substitutes the SNI from the form.
 - **DoH resolver** — public resolvers in the groups "Mainland China (reachable from behind the GFW)", "Global", "Europe" and "Plain DNS (udp://)", or **Custom URL…**. Only the `https://`, `h2c://` and `udp://` schemes are accepted (the scheme case is normalized); for anything else the helper reports: "Xray only resolves the ECH config over https://, h2c:// or udp://. This endpoint will never answer." Mainland China resolvers need a target domain whose HTTPS record carries ECH — the helper reminds you to verify the pair before saving.
 - **Apply to ECH config list** — writes the assembled value into the field. If the inbound already has a locally generated ECH key pair, the helper asks for confirmation ("This inbound has a locally generated ECH keypair"): the **Replace and clear local key** button inserts the dynamic value and clears **ECH key**. If the field holds a value that is not in the dynamic form, the helper warns that filling it will replace what you set by hand.
+
+For TLS outbounds and Hosts, fetch the certificate pin from the server. Compare it with the value supplied by the server administrator before saving. The panel checks inbound certificate files on their hosting node.
+
 
 ### 7.4. REALITY Mode
 
@@ -3480,6 +3515,9 @@ Clears the accumulated IP log for the client (`POST /clearIps/:email`), lifting 
 
 **Delete** (`POST /del/:email`) — permanently removes the client. Confirmation dialog: title "Delete client {email}?", body "The client will be removed from all bound inbounds and its traffic record will be destroyed. This action cannot be undone.". Deletion removes the client from **all** inbounds and destroys its traffic record. Toast: "Client deleted".
 
+Choose Clone in the client menu. Enter a unique name, then review limits, group and inbound assignments. The new record receives its own credentials. Give the user the new subscription. Click a client row to review usage. Column widths persist.
+
+
 ### 8.4. Bulk operations
 
 In 3.12.0, Bulk Adjust can append external links to the selected clients.
@@ -3519,6 +3557,9 @@ When nothing is selected, the **More** menu on the **Clients** page offers three
 #### Portable export and import of clients
 
 Clients can be exported and imported as portable JSON (the endpoints `POST /panel/api/clients/export` and `/panel/api/clients/import`). As of 3.9.0 the export also carries the client's **traffic counters** (`up`, `down`, the number of resets, last online), and the import restores them **only for newly created** clients; existing ones (matched by email) end up in `skipped` and keep their own counters (#6469).
+
+Bulk creation uses the supplied subscription ID as a prefix for unique IDs. Export includes selections across pages. Depleted-client cleanup skips clients waiting for scheduled traffic resets.
+
 
 ### 8.5. Search, filters, and sorting
 
@@ -3573,6 +3614,9 @@ Why this is useful in practice:
 - **One client across several inbounds/nodes.** If a client is "sold" as access to several inbounds at once (for example, different protocols or different nodes), the group lets you manage it as a single whole: reset traffic, delete, or rename the label — with a single operation across all of its inbounds.
 - **Bulk operations and filtering.** On the **Clients** page the list can be filtered by group; on the **Groups** page bulk actions over all members of a group are available.
 - **Organizing a large fleet of clients.** Labels such as `vip`, `trial`, `team-A` help sort thousands of clients into logical buckets without proliferating separate inbounds.
+
+Groups and Hosts use cards on small screens. Browse large groups in pages and review your selection before exporting subscription links.
+
 
 ### 9.2. How a group relates to clients, inbounds, nodes, and protocols
 
@@ -4071,6 +4115,9 @@ Management goes through `GET/POST /panel/api/sub-balancers`, `POST /panel/api/su
 
 ---
 
+Each subscription balancer can override the Observatory probe address, interval and sampling. Host descriptions populate `meta.serverDescription`. A dialer proxy tag may exist only in the client configuration. Routing profiles include the Russia Bypass preset.
+
+
 ### 10.4. Output formats
 
 A subscription can be delivered in three independent formats, each with its own endpoint that can be enabled or disabled separately. All subscription-server responses — raw, JSON, Clash, `/mihomo/` and `/clash-legacy/` — are sent with the headers `Cache-Control: no-cache, no-store, must-revalidate`, `Pragma: no-cache` and `Expires: 0`: the body carries live traffic, expiry and routing data, and a cache in front of the subscription server (CDN, reverse proxy) must not serve stale content, for example the previous routing rules after an administrator edit (#6862). The subscription server keeps the settings of inbounds without a client list in a short cache (10 s; edits in the panel reset it), so on installations with tens of thousands of clients a subscription request is noticeably faster (#6758).
@@ -4115,7 +4162,7 @@ In the list, the **Endpoint** column shows the addresses as chips (the first one
 
 #### Regular links (SUB) — Base64 / plain text
 
-The base format, endpoint `subPath` (a random path on a new installation, see [10.2](#102-subscription-server-settings)). Always enabled (when subscriptions are enabled overall). Returns a list of share links, one per line: `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`, `wireguard://`, `vpn://` for AmneziaWG, `tg://proxy` for MTProto, and `tuic://` for TUIC (as of 3.8.0; see [5.13](#513-tuic-v5)). Inbounds with the XDRIVE transport and MASQUE protocol inbounds have no share links and are not included in this format — see "XDRIVE and MASQUE — JSON subscription only" below. When the "Encode" option (`subEncrypt`) is enabled, the entire list is Base64-encoded; when disabled it is returned as plain text. This format is understood by virtually all clients (v2rayNG, V2RayTun, Sing-box, NekoBox, Streisand, Shadowrocket, Happ, etc.).
+The base format, endpoint `subPath` (a random path on a new installation, see [10.2](#102-subscription-server-settings)). Always enabled (when subscriptions are enabled overall). Returns a list of share links, one per line: `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`, `wireguard://`, `vpn://` for AmneziaWG, `tg://proxy` for MTProto, and `tuic://` for TUIC (as of 3.8.0; see [5.13](#513-tuic-v5)). MASQUE uses `masque://`. XDRIVE requires a JSON subscription. When the "Encode" option (`subEncrypt`) is enabled, the entire list is Base64-encoded; when disabled it is returned as plain text. This format is understood by virtually all clients (v2rayNG, V2RayTun, Sing-box, NekoBox, Streisand, Shadowrocket, Happ, etc.).
 
 **Example: response body with "Encode" disabled.** With `subEncrypt = false` the `subPath` endpoint returns plain text — one link per line:
 
@@ -4166,9 +4213,9 @@ The format of generated links and YAML is kept up to date for modern clients: Sh
 
 > Note: this build supports exactly three formats — regular links (Base64/text), JSON (Xray JSON), and Clash/Mihomo (YAML, including the `/mihomo/` and `/clash-legacy/` aliases). There is no separate Outline format in the subscription server.
 
-#### XDRIVE and MASQUE — JSON subscription only (3.10.0)
+#### XDRIVE and MASQUE
 
-An inbound with the **XDRIVE** transport (`network: "xdrive"` with any protocol, see [6.10](#610-xdrive-xdrivesettings)) and a **MASQUE** protocol inbound (see [5.15](#515-masque) and [6.11](#611-masque-transport-masquesettings)) have no share-link format: the link generators of the subscription server (`GetLink`) and of the panel (`genLink`) return an empty value for them. Therefore such inbounds are not included in the regular subscription (Base64/text), in the **"QR Code"** and **"Client Information"** windows, or in the configuration list on the subscription page; the Clash/Mihomo output skips them as well. Clients get the config **only from the JSON subscription**: for MASQUE — a `masque` outbound with `security: "tls"` and `masqueSettings`, where `user` is the client's email, `pass` is its password, and `path` is taken from the inbound; for XDRIVE — the inbound's `streamSettings` together with the `xdriveSettings` block. Without the JSON subscription enabled (`subJsonEnable`), there is no way to deliver a config to such clients through the subscription.
+XDRIVE requires a JSON subscription. MASQUE also supports links and QR codes.
 
 > ⚠️ **The JSON subscription hands out the XDRIVE storage secrets.** Both ends of XDRIVE work with the same storage and the same credentials, so the `xdriveSettings` block goes into the JSON subscription in full — with `secrets` (for Google Drive these are the Client ID, Client secret, and Refresh token), `remoteFolder`, and the storage template. **Every client of such an inbound receives these credentials**, and with them access to the storage within the limits of their permissions. Create a separate account/project with minimal permissions for XDRIVE, give the subscription only to trusted users, and in case of a leak revoke and reissue the token.
 
@@ -4201,6 +4248,9 @@ The page (a single-page application built with Vite) shows:
 The info page is returned with no-cache headers (`Cache-Control: no-cache`) so that the client always sees up-to-date traffic and expiry information.
 
 The subscription page language is stored in the browser separately from the panel language (in its own cookie): changing the language on the subscription page does not switch the panel, and vice versa. On first open, the page takes the panel language if one has already been chosen in this browser, otherwise the browser language; dates on the page are formatted in the selected language.
+
+With a device limit, the page and bot display usage and subscription URLs. A separate option allows manual delivery of MTProto, WireGuard and AmneziaWG profiles. It defaults to off. Inbound links honor Hosts, the subscription domain and remark template. Check the subscription domain behind a reverse proxy.
+
 
 ### 10.6. Custom subscription page templates
 
@@ -4736,6 +4786,11 @@ When the template is saved, the panel validates AmneziaWG outbounds itself (the 
 - **Testing.** Even in TCP mode such an outbound is checked with an HTTP request, like WireGuard (see "Testing outbounds" above). The request goes through the already running tunnel, so it tests the **saved** version of the outbound: after saving, give the panel up to 10 seconds to bring the tunnel up.
 - **Diagnostics.** Tunnel start-ups and their configuration errors are written to the panel log: `amneziawgnet: started embedded outbound <tag>`, `amneziawgnet: reconcile failed for outbound "<tag>": …`.
 
+**OpenVPN outbound (experimental).** In Xray → Outbounds, add OpenVPN and assign a unique tag. Upload a UTF-8 `.ovpn` file up to 128 KiB or paste its contents. If your provider supplies credentials, enter both username and password. For IP endpoints, enter the certificate server name if needed. Run the profile check, review findings by line and correct the profile. Save it and route the intended traffic to this tag. Check connection status and reconnect if necessary. Set `XUI_EXPERIMENTAL_OPENVPN=0` to disable the feature.
+
+Link import accepts MASQUE, SOCKS5, SOCKS5H and HTTP. Review dependent rules, balancers and dialer references before bulk deletion. The panel cleans up these references when deleting outbounds.
+
+
 ### 11.5. Balancers
 
 The list of `routing.balancers`. Buttons: **Create Balancer**, **Edit Balancer**.
@@ -5141,6 +5196,9 @@ xray-core 26.9.8–26.9.9 stopped accepting some keys and deprecated others, so 
 
 A manually added `proxySettings` now fails validation when the template is saved — the message comes from the core. Hysteria2 port hopping (`quicParams.udpHop`) was not migrated in 3.8.0 — it is moved by the `UDPHopClientMaskFix` conversion on upgrade to 3.10.0 (see above).
 
+On the first 3.13.0 startup, the panel flattens nested `vnext` and `servers`. For VLESS and VMess, check `settings.multiplex` in place of legacy `mux`. Older cores run these outbounds without multiplexing after rollback. XHTTP converts `brutal` to `bbr`. DNS accepts `udp://` and TUN supports an adapter GUID.
+
+
 ### 11.12. Subscription outbounds (with auto-update)
 
 Starting from version 3.3.0, the panel can import `outbound`s directly from a subscription URL — the same format that VPN providers serve to client applications. Subscriptions are re-fetched in the background on a schedule, so the set of `outbound`s on the server stays up to date without manual template editing. As of 3.5.0 the port of `ss://` links (SIP002) with query parameters (`?plugin=`, `?type=`) or a trailing `/` is parsed correctly (previously it silently became `0`); a link with a genuinely invalid port is skipped rather than imported broken.
@@ -5442,6 +5500,9 @@ For inbounds hosted on the node, the page shows online clients, counters, and **
 
 When polling fails, the error text is saved and shown as a readable message, which helps diagnose the cause of the "offline" state.
 
+The summary shows clients and network speed. Compare CPU, memory, connections, load and versions across nodes. Open CPU, memory and bandwidth history for 30 minutes through seven days. Check the configuration column for pending changes. If Xray rejects a configuration, inspect the reason. The previous configuration may still be running.
+
+
 ### 12.5. Node actions
 
 In 3.12.0, the central panel can restart Xray or the panel on a node.
@@ -5545,6 +5606,9 @@ If the child panel has a **base path** (web base path) set, e.g. `/secret/`, the
 3. **Heartbeat.** A separate background task periodically polls all **enabled** nodes (with a concurrency limit) via `panel/api/server/status`, updates status/metrics/versions, and, when web clients are connected, broadcasts the updated node tree over WebSocket. A node's status becomes `offline` right after a failed poll, while the `node.down` notification goes out once the number of consecutive failed checks reaches the threshold from the notification settings ([14.5](#145-notifications-and-reports)): next to the "Down" event of the **Nodes** group there is a `nodeDownThreshold` field (1–100, `1` by default, labeled *"failed checks in a row"*). `node.down` is sent once per outage, and `node.up` only if `node.down` was sent. The fact of sending is stored in the database (`nodes.down_notified`), so a panel restart inside the threshold window neither loses nor duplicates the notification; nodes that were offline at the time of the update are considered already notified (#6768).
 
 Since 3.10.2, the node traffic merge (every 5 seconds) writes only the records that changed. Previously it rewrote the rows of every client a node reported, idle ones included, and the shared record of a client on several inbounds (for example one with flow and one without, or WireGuard plus any other) flipped back and forth — needless database load on large installations.
+
+On the master, open shared routing, order the rules and select nodes. Delivery requires an `admin` or `node-admin` token. Check tags at each destination. A node skips rules targeting missing outbounds. Save and verify delivery on each node. The master retries when a node returns. Deselecting a node removes shared rules there.
+
 
 ### 12.8. Node chains (sub-nodes / transitive nodes)
 
@@ -5955,6 +6019,9 @@ A request outside its scope gets **HTTP 403** with `this API token is not permit
 If the `Authorization: Bearer` header carries a wrong, disabled or expired token, the API answers **HTTP 401** — this way a token error can be told apart from a wrong base path, which still returns 404. A request with neither an authorization header nor a session gets 404, as before.
 
 **Replacing the TOTP secret requires a 2FA code (3.7.0).** Overwriting the stored two-factor secret is only possible with a valid code: a hijacked session cannot quietly re-point 2FA at its own secret.
+
+Copy the full MCP endpoint from the token tab. Check the listen address, port range 1–65535 and unique subscription paths before saving. Settings and Xray prompt before discarding edits.
+
 
 ### 13.10. API changes in 3.3.0 (important for integrations)
 
@@ -6373,6 +6440,9 @@ For the administrator the report arrives as a single block and **replaces the pr
 
 The "expiring soon" thresholds come from the panel's general settings: traffic reserve (in GB) and expiry reserve (in days). An inbound/client is considered "expiring" when its remaining traffic is less than the threshold OR its remaining time is less than the threshold.
 
+Select the traffic alert event on the notification channel. By default, the panel names clients exceeding 5000 MB in a rolling 30-minute window. Alerts are informational. Configure access quotas separately.
+
+
 ### 14.6. Backup and logs
 
 - **DB Backup** (the "💾 Get DB Backup" button or the checkbox in the periodic report): the bot sends the database file (`x-ui.db`, or `x-ui.dump` for PostgreSQL) **as one message with a caption** — the caption holds the host name, the backup time and the "Deplete Soon" summary (if the caption does not fit in 1024 characters, the summary goes in the next message) — and the Xray configuration file `config.json` as a separate document.
@@ -6548,6 +6618,9 @@ Specifics of updating the standard files:
 #### Updating geo databases from the command line (x-ui)
 
 Geo databases can also be updated without the panel — through the interactive `x-ui` menu (the geo-files update item) or with the non-interactive `x-ui update-all-geofiles` command. Each file in the set (geoip/geosite, including the IR and RU sets) reports its own status: "updated", "already up to date", or "download failed". On a failed download no false success message is printed. Xray is restarted (which drops active connections) only if at least one file was actually updated; if no file changed (all returned `304 Not Modified`), neither the panel nor Xray is restarted.
+
+The panel fetches `geoip_IR.dat`, `geosite_IR.dat`, `geoip_RU.dat` and `geosite_RU.dat` on first use. Check the download log when starting a new container with matching rules. Xray needs the files before it can start.
+
 
 ### 15.3. Geodata auto-update via Xray (Geodata Auto-Update)
 
@@ -6950,6 +7023,9 @@ The monitor is enabled by `XUI_TUNNEL_HEALTH_MONITOR=true`. `XUI_TUNNEL_HEALTH_P
 
 > Restarting Xray disconnects all connected clients, so it makes sense to keep the interval and failure threshold large enough that a single accidental probe failure does not trigger unnecessary restarts.
 
+The panel tests a new configuration before stopping Xray and restores the previous one if startup fails. Check actual status and logs. This fixes the traffic writer deadlock observed in 3.12.0.
+
+
 ### 16.5. Restarting and updating the panel
 
 #### Restarting the panel
@@ -7170,6 +7246,9 @@ The command cannot show a token that has already been issued: API tokens are sto
 - The name is at most 64 characters long. Give different scripts different names: calls with the same name revoke each other's tokens.
 - **The token scope — the `-tokenScope` flag** (as of 3.9.0): `admin`, `monitor`, `node-sync`, or `node-admin`. On regenerating an existing token its scope and expiry are **kept** (it used to silently become `admin`); a new token gets `admin` without the flag. An unknown value is rejected before the old token is deleted, so a typo does not revoke the token being regenerated. An already-expired token is not regenerated.
 - Flags go **before** positional arguments. With `-getApiToken true -tokenName ci-bot`, flag parsing stops at `true`: the warning `warning: ignored "true -tokenName ci-bot" and any flags after it; put flags before positional arguments` is printed, and it is `cli-fallback` that gets regenerated.
+
+The installer verifies the archive before stopping the panel. If migration fails, correct the cause and rerun the installer. The `x-ui` menu offers a LibreSpeed server and controls for ping replies.
+
 
 ### 16.8. What changed in operations in 3.7.0
 
